@@ -11,8 +11,12 @@
     ringRadius: 130,
     ringColor: "rgba(245, 185, 66, 0.18)",
     ringLineWidth: 2,
+    initialScore: 0,
+    initialLevel: 1,
     selectors: {
       canvas: "#game-canvas",
+      scoreValue: "#score-value",
+      levelValue: "#level-value",
     },
   };
 })();
