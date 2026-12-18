@@ -13,8 +13,11 @@
     }
   }
 
-  function updateGameplay(_deltaSeconds, _snapshot) {
-    // Gameplay systems will run here when status === STATES.PLAYING.
+  function syncStrobeHud(strobeSnapshot, selectors) {
+    const strobeEl = document.querySelector(selectors.strobeValue);
+    if (strobeEl && strobeSnapshot) {
+      strobeEl.textContent = `${strobeSnapshot.frequencyHz.toFixed(1)} Hz`;
+    }
   }
 
   function init() {
@@ -27,13 +30,22 @@
       !CuckooGame.state ||
       !CuckooGame.STATES ||
       !CuckooGame.createGameLoop ||
-      !CuckooGame.createInputManager
+      !CuckooGame.createInputManager ||
+      !CuckooGame.createStroboscopeEngine
     ) {
       return;
     }
 
-    const { config, utils, renderer, state, STATES, createGameLoop, createInputManager } =
-      CuckooGame;
+    const {
+      config,
+      utils,
+      renderer,
+      state,
+      STATES,
+      createGameLoop,
+      createInputManager,
+      createStroboscopeEngine,
+    } = CuckooGame;
     const target = utils.getCanvasContext(config.selectors.canvas);
     if (!target) {
       return;
@@ -41,11 +53,27 @@
 
     const { canvas, ctx } = target;
     utils.setupCanvas(canvas, ctx, config.logicalWidth, config.logicalHeight);
-    renderer.renderBasicScreen(ctx, config);
+
+    const strobe = createStroboscopeEngine(config);
+    CuckooGame.strobe = strobe;
+
+    renderer.render(ctx, config, state.getSnapshot(), 0, strobe.getSnapshot());
 
     syncHud(state.getSnapshot(), config.selectors);
-    state.subscribe((snapshot) => {
+    syncStrobeHud(strobe.getSnapshot(), config.selectors);
+
+    strobe.subscribe((strobeSnapshot) => {
+      syncStrobeHud(strobeSnapshot, config.selectors);
+    });
+
+    state.subscribe((snapshot, prevSnapshot) => {
       syncHud(snapshot, config.selectors);
+      if (
+        snapshot.status === STATES.MENU ||
+        (snapshot.status === STATES.PLAYING && prevSnapshot.status !== STATES.PAUSED)
+      ) {
+        strobe.reset();
+      }
     });
 
     const input = createInputManager({
@@ -62,9 +90,11 @@
       state,
       STATES,
       config,
-      onUpdate: updateGameplay,
+      onUpdate: (deltaSeconds) => {
+        strobe.update(deltaSeconds);
+      },
       onRender: (deltaSeconds, snapshot) => {
-        renderer.render(ctx, config, snapshot, deltaSeconds);
+        renderer.render(ctx, config, snapshot, deltaSeconds, strobe.getSnapshot());
       },
     });
 

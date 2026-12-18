@@ -58,19 +58,75 @@
   }
 
   /**
+   * Draw synchronized stroboscope flash pulse and timing ring effects.
+   */
+  function drawStrobeEffects(ctx, config, strobeSnapshot) {
+    if (!strobeSnapshot) {
+      return;
+    }
+
+    const { logicalWidth: width, logicalHeight: height, ringRadius, stroboscope = {} } = config;
+    const centerX = width / 2;
+    const centerY = height / 2;
+    const intensity = strobeSnapshot.flashIntensity || 0;
+
+    if (intensity > 0.005) {
+      const overlayAlpha = (stroboscope.flashOverlayAlpha || 0.22) * intensity;
+      const radial = ctx.createRadialGradient(
+        centerX,
+        centerY,
+        ringRadius * 0.25,
+        centerX,
+        centerY,
+        Math.max(width, height) * 0.65
+      );
+      radial.addColorStop(0, `rgba(245, 185, 66, ${overlayAlpha})`);
+      radial.addColorStop(1, "rgba(245, 185, 66, 0)");
+
+      ctx.fillStyle = radial;
+      ctx.fillRect(0, 0, width, height);
+
+      const ringAlpha = (stroboscope.ringActiveGlowAlpha || 0.75) * intensity;
+      ctx.save();
+      ctx.strokeStyle = `rgba(245, 185, 66, ${ringAlpha})`;
+      ctx.lineWidth = (config.ringLineWidth || 2) + 3 * intensity;
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, ringRadius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Subtle strobe phase sweep arc around the reference ring
+    const startAngle = -Math.PI / 2;
+    const endAngle = startAngle + strobeSnapshot.phase * Math.PI * 2;
+    ctx.save();
+    ctx.strokeStyle = strobeSnapshot.isFlashing
+      ? "rgba(245, 185, 66, 0.9)"
+      : "rgba(245, 185, 66, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, ringRadius + 8, startAngle, endAngle);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /**
    * Frame render entry point called by the game loop.
    * @param {CanvasRenderingContext2D} ctx
    * @param {typeof CuckooGame.config} config
    * @param {{ status: string, score: number, level: number }} _stateSnapshot
    * @param {number} _deltaSeconds
+   * @param {object} [strobeSnapshot]
    */
-  function render(ctx, config, _stateSnapshot, _deltaSeconds) {
+  function render(ctx, config, _stateSnapshot, _deltaSeconds, strobeSnapshot) {
     renderBasicScreen(ctx, config);
+    drawStrobeEffects(ctx, config, strobeSnapshot);
   }
 
   CuckooGame.renderer = {
     drawGrid,
     drawReferenceRing,
+    drawStrobeEffects,
     renderBasicScreen,
     render,
   };

@@ -14,10 +14,20 @@
     initialScore: 0,
     initialLevel: 1,
     maxDeltaSeconds: 0.1,
+    stroboscope: {
+      minFrequencyHz: 1,
+      maxFrequencyHz: 30,
+      defaultFrequencyHz: 8,
+      dutyCycle: 0.25,
+      afterglowDecayRate: 10,
+      flashOverlayAlpha: 0.22,
+      ringActiveGlowAlpha: 0.75,
+    },
     selectors: {
       canvas: "#game-canvas",
       scoreValue: "#score-value",
       levelValue: "#level-value",
+      strobeValue: "#strobe-value",
       startButton: "#start-btn",
     },
   };
