@@ -21,8 +21,20 @@
 
     const color = options.color || "rgba(238, 242, 248, 0.14)";
     const strokeColor = options.strokeColor || "rgba(245, 185, 66, 0.65)";
+    const interactionType =
+      typeof options.interactionType === "string" ? options.interactionType : "none";
+    const points = Number.isFinite(options.points)
+      ? Math.max(0, Math.floor(options.points))
+      : interactionType === "collectible"
+        ? 100
+        : 0;
+    const removeOnCollect =
+      options.removeOnCollect !== undefined ? Boolean(options.removeOnCollect) : true;
+    let activated = Boolean(options.activated);
+
     const onUpdate = typeof options.onUpdate === "function" ? options.onUpdate : null;
     const onRender = typeof options.onRender === "function" ? options.onRender : null;
+    const onInteract = typeof options.onInteract === "function" ? options.onInteract : null;
 
     const api = {
       get id() {
@@ -59,6 +71,12 @@
       isActive() {
         return active;
       },
+      setActivated(nextActivated) {
+        activated = Boolean(nextActivated);
+      },
+      isActivated() {
+        return activated;
+      },
       update(deltaSeconds, context) {
         if (!active || !onUpdate) {
           return;
@@ -75,9 +93,14 @@
           height,
           visible,
           active,
+          activated,
+          interactionType,
+          points,
+          removeOnCollect,
           color,
           strokeColor,
           onRender,
+          onInteract,
         };
       },
     };

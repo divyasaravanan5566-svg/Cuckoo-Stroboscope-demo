@@ -212,9 +212,13 @@
 
       ctx.save();
       ctx.translate(obj.x, obj.y);
-      ctx.fillStyle = obj.color || "rgba(238, 242, 248, 0.14)";
-      ctx.strokeStyle = obj.strokeColor || "rgba(245, 185, 66, 0.65)";
-      ctx.lineWidth = 1.5 + strobeBoost * 1.5;
+      ctx.fillStyle = obj.activated
+        ? "rgba(245, 185, 66, 0.28)"
+        : obj.color || "rgba(238, 242, 248, 0.14)";
+      ctx.strokeStyle = obj.activated
+        ? "rgba(245, 185, 66, 0.95)"
+        : obj.strokeColor || "rgba(245, 185, 66, 0.65)";
+      ctx.lineWidth = (obj.activated ? 2.5 : 1.5) + strobeBoost * 1.5;
 
       ctx.beginPath();
       ctx.rect(-halfW, -halfH, obj.width, obj.height);
