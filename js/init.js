@@ -31,7 +31,8 @@
       !CuckooGame.STATES ||
       !CuckooGame.createGameLoop ||
       !CuckooGame.createInputManager ||
-      !CuckooGame.createStroboscopeEngine
+      !CuckooGame.createStroboscopeEngine ||
+      !CuckooGame.createPlayer
     ) {
       return;
     }
@@ -45,6 +46,7 @@
       createGameLoop,
       createInputManager,
       createStroboscopeEngine,
+      createPlayer,
     } = CuckooGame;
     const target = utils.getCanvasContext(config.selectors.canvas);
     if (!target) {
@@ -57,7 +59,17 @@
     const strobe = createStroboscopeEngine(config);
     CuckooGame.strobe = strobe;
 
-    renderer.render(ctx, config, state.getSnapshot(), 0, strobe.getSnapshot());
+    const player = createPlayer(config);
+    CuckooGame.player = player;
+
+    renderer.render(
+      ctx,
+      config,
+      state.getSnapshot(),
+      0,
+      strobe.getSnapshot(),
+      player.getSnapshot()
+    );
 
     syncHud(state.getSnapshot(), config.selectors);
     syncStrobeHud(strobe.getSnapshot(), config.selectors);
@@ -73,6 +85,7 @@
         (snapshot.status === STATES.PLAYING && prevSnapshot.status !== STATES.PAUSED)
       ) {
         strobe.reset();
+        player.reset();
       }
     });
 
@@ -92,9 +105,17 @@
       config,
       onUpdate: (deltaSeconds) => {
         strobe.update(deltaSeconds);
+        player.update(deltaSeconds, input);
       },
       onRender: (deltaSeconds, snapshot) => {
-        renderer.render(ctx, config, snapshot, deltaSeconds, strobe.getSnapshot());
+        renderer.render(
+          ctx,
+          config,
+          snapshot,
+          deltaSeconds,
+          strobe.getSnapshot(),
+          player.getSnapshot()
+        );
       },
     });
 

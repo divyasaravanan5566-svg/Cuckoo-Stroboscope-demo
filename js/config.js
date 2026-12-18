@@ -23,6 +23,15 @@
       flashOverlayAlpha: 0.22,
       ringActiveGlowAlpha: 0.75,
     },
+    player: {
+      startX: 400,
+      startY: 250,
+      radius: 16,
+      speed: 260,
+      boundaryPadding: 12,
+      fillColor: "#eef2f8",
+      strokeColor: "#f5b942",
+    },
     selectors: {
       canvas: "#game-canvas",
       scoreValue: "#score-value",
