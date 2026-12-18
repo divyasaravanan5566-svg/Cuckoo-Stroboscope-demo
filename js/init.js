@@ -33,7 +33,8 @@
       !CuckooGame.createInputManager ||
       !CuckooGame.createStroboscopeEngine ||
       !CuckooGame.createPlayer ||
-      !CuckooGame.createObjectManager
+      !CuckooGame.createObjectManager ||
+      !CuckooGame.collision
     ) {
       return;
     }
@@ -49,6 +50,7 @@
       createStroboscopeEngine,
       createPlayer,
       createObjectManager,
+      collision,
     } = CuckooGame;
     const target = utils.getCanvasContext(config.selectors.canvas);
     if (!target) {
@@ -118,6 +120,10 @@
           player: playerSnapshot,
           config,
         });
+        CuckooGame.lastCollisions = collision.detectPlayerCollisions(
+          playerSnapshot,
+          objects.getVisibleSnapshots()
+        );
       },
       onRender: (deltaSeconds, snapshot) => {
         renderer.render(
