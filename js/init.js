@@ -104,8 +104,8 @@
       STATES,
       config,
       onUpdate: (deltaSeconds) => {
-        strobe.update(deltaSeconds);
-        player.update(deltaSeconds, input);
+        const strobeSnapshot = strobe.update(deltaSeconds);
+        player.update(deltaSeconds, input, strobeSnapshot);
       },
       onRender: (deltaSeconds, snapshot) => {
         renderer.render(

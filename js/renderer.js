@@ -111,9 +111,10 @@
   }
 
   /**
-   * Draw the player marker and facing indicator on the game stage.
+   * Draw the animated player marker, stride/idle motion, smooth rotation,
+   * and strobe-synchronized halo on the game stage.
    */
-  function drawPlayer(ctx, config, playerSnapshot) {
+  function drawPlayer(ctx, config, playerSnapshot, strobeSnapshot) {
     if (!playerSnapshot) {
       return;
     }
@@ -121,10 +122,44 @@
     const playerConfig = config.player || {};
     const fillColor = playerConfig.fillColor || "#eef2f8";
     const strokeColor = playerConfig.strokeColor || "#f5b942";
-    const { x, y, radius, facingAngle } = playerSnapshot;
+    const { x, y, radius, facingAngle, animation = {} } = playerSnapshot;
+
+    const scaleX = Number.isFinite(animation.scaleX) ? animation.scaleX : 1;
+    const scaleY = Number.isFinite(animation.scaleY) ? animation.scaleY : 1;
+    const bobOffsetY = Number.isFinite(animation.bobOffsetY) ? animation.bobOffsetY : 0;
+    const stridePhase = Number.isFinite(animation.stridePhase) ? animation.stridePhase : 0;
+    const strobeIntensity =
+      strobeSnapshot && Number.isFinite(strobeSnapshot.flashIntensity)
+        ? strobeSnapshot.flashIntensity
+        : animation.strobeGlow || 0;
 
     ctx.save();
-    ctx.translate(x, y);
+    ctx.translate(x, y + bobOffsetY);
+
+    // Strobe-synchronized outer halo
+    if (strobeIntensity > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(245, 185, 66, ${0.55 * strobeIntensity})`;
+      ctx.lineWidth = 2 + 2 * strobeIntensity;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + 5 + 4 * strobeIntensity, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Smoothly rotated & squashed/stretched player body
+    ctx.rotate(facingAngle);
+    ctx.scale(scaleX, scaleY);
+
+    // Walking stride pips on left/right flanks
+    if (animation.state === "walking") {
+      const strideOffset = stridePhase * 5;
+      ctx.fillStyle = `rgba(245, 185, 66, ${0.65 + 0.35 * strobeIntensity})`;
+      ctx.beginPath();
+      ctx.arc(strideOffset, -radius * 0.75, 2.5, 0, Math.PI * 2);
+      ctx.arc(-strideOffset, radius * 0.75, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Outer accent ring
     ctx.strokeStyle = strokeColor;
@@ -139,12 +174,10 @@
     ctx.arc(0, 0, Math.max(4, radius * 0.45), 0, Math.PI * 2);
     ctx.fill();
 
-    // Facing direction indicator
-    const tipX = Math.cos(facingAngle) * (radius - 2);
-    const tipY = Math.sin(facingAngle) * (radius - 2);
+    // Facing direction indicator (aligned along local +X after rotation)
     ctx.fillStyle = strokeColor;
     ctx.beginPath();
-    ctx.arc(tipX, tipY, 3, 0, Math.PI * 2);
+    ctx.arc(radius - 2, 0, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -162,7 +195,7 @@
   function render(ctx, config, _stateSnapshot, _deltaSeconds, strobeSnapshot, playerSnapshot) {
     renderBasicScreen(ctx, config);
     drawStrobeEffects(ctx, config, strobeSnapshot);
-    drawPlayer(ctx, config, playerSnapshot);
+    drawPlayer(ctx, config, playerSnapshot, strobeSnapshot);
   }
 
   CuckooGame.renderer = {

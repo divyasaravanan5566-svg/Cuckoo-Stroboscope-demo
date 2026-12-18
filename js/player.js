@@ -7,6 +7,21 @@
     return Math.min(Math.max(value, min), max);
   }
 
+  function normalizeAngle(angle) {
+    let a = angle;
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function rotateTowards(current, target, maxStep) {
+    const diff = normalizeAngle(target - current);
+    if (Math.abs(diff) <= maxStep) {
+      return target;
+    }
+    return normalizeAngle(current + Math.sign(diff) * maxStep);
+  }
+
   /**
    * Create the player entity with position, velocity, speed, boundaries,
    * and keyboard movement updates.
@@ -43,21 +58,65 @@
       ? playerConfig.speed
       : 260;
 
+    const animConfig = playerConfig.animation || {};
+    const rotationSpeed = Number.isFinite(animConfig.rotationSpeed) ? animConfig.rotationSpeed : 12;
+    const idleBreathSpeed = Number.isFinite(animConfig.idleBreathSpeed) ? animConfig.idleBreathSpeed : 3.2;
+    const idleBreathAmp = Number.isFinite(animConfig.idleBreathAmplitude) ? animConfig.idleBreathAmplitude : 0.08;
+    const walkCycleSpeed = Number.isFinite(animConfig.walkCycleSpeed) ? animConfig.walkCycleSpeed : 14;
+    const walkBobAmp = Number.isFinite(animConfig.walkBobAmplitude) ? animConfig.walkBobAmplitude : 2.5;
+    const walkStretchAmp = Number.isFinite(animConfig.walkStretchAmplitude) ? animConfig.walkStretchAmplitude : 0.1;
+    const strobePulseBoost = Number.isFinite(animConfig.strobePulseBoost) ? animConfig.strobePulseBoost : 0.18;
+
     let x = startX;
     let y = startY;
     let vx = 0;
     let vy = 0;
     let facingAngle = -Math.PI / 2;
+    let targetAngle = -Math.PI / 2;
+    let isMoving = false;
+    let idleTime = 0;
+    let walkTime = 0;
+    let strobeGlow = 0;
+    let scaleX = 1;
+    let scaleY = 1;
+    let bobOffsetY = 0;
+    let stridePhase = 0;
 
     function clampToBounds() {
       x = clamp(x, minX, maxX);
       y = clamp(y, minY, maxY);
     }
 
-    function update(deltaSeconds, input) {
+    function updateAnimation(deltaSeconds, moving, strobeSnapshot) {
+      facingAngle = rotateTowards(facingAngle, targetAngle, rotationSpeed * deltaSeconds);
+      strobeGlow = strobeSnapshot && Number.isFinite(strobeSnapshot.flashIntensity)
+        ? clamp(strobeSnapshot.flashIntensity, 0, 1)
+        : 0;
+
+      const strobeScale = 1 + strobeGlow * strobePulseBoost;
+
+      if (moving) {
+        walkTime += deltaSeconds * walkCycleSpeed;
+        stridePhase = Math.sin(walkTime);
+        const stretch = Math.sin(walkTime * 2) * walkStretchAmp;
+        scaleX = (1 + stretch) * strobeScale;
+        scaleY = (1 - stretch) * strobeScale;
+        bobOffsetY = -Math.abs(stridePhase) * walkBobAmp;
+      } else {
+        idleTime += deltaSeconds * idleBreathSpeed;
+        stridePhase = 0;
+        const breath = Math.sin(idleTime) * idleBreathAmp;
+        scaleX = (1 + breath) * strobeScale;
+        scaleY = (1 + breath) * strobeScale;
+        bobOffsetY = Math.sin(idleTime) * 1.2;
+      }
+    }
+
+    function update(deltaSeconds, input, strobeSnapshot) {
       if (!Number.isFinite(deltaSeconds) || deltaSeconds <= 0 || !input) {
         vx = 0;
         vy = 0;
+        isMoving = false;
         return getSnapshot();
       }
 
@@ -69,11 +128,13 @@
       let dirX = (right ? 1 : 0) - (left ? 1 : 0);
       let dirY = (down ? 1 : 0) - (up ? 1 : 0);
 
-      if (dirX !== 0 || dirY !== 0) {
+      isMoving = dirX !== 0 || dirY !== 0;
+
+      if (isMoving) {
         const length = Math.hypot(dirX, dirY);
         dirX /= length;
         dirY /= length;
-        facingAngle = Math.atan2(dirY, dirX);
+        targetAngle = Math.atan2(dirY, dirX);
       }
 
       vx = dirX * speed;
@@ -82,6 +143,8 @@
       x += vx * deltaSeconds;
       y += vy * deltaSeconds;
       clampToBounds();
+
+      updateAnimation(deltaSeconds, isMoving, strobeSnapshot);
 
       return getSnapshot();
     }
@@ -108,6 +171,15 @@
       vx = 0;
       vy = 0;
       facingAngle = -Math.PI / 2;
+      targetAngle = -Math.PI / 2;
+      isMoving = false;
+      idleTime = 0;
+      walkTime = 0;
+      strobeGlow = 0;
+      scaleX = 1;
+      scaleY = 1;
+      bobOffsetY = 0;
+      stridePhase = 0;
     }
 
     function getSnapshot() {
@@ -119,6 +191,16 @@
         radius,
         speed,
         facingAngle,
+        targetAngle,
+        isMoving,
+        animation: {
+          state: isMoving ? "walking" : "idle",
+          scaleX,
+          scaleY,
+          bobOffsetY,
+          stridePhase,
+          strobeGlow,
+        },
         bounds: { minX, maxX, minY, maxY },
       };
     }

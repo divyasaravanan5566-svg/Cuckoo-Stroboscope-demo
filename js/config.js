@@ -31,6 +31,15 @@
       boundaryPadding: 12,
       fillColor: "#eef2f8",
       strokeColor: "#f5b942",
+      animation: {
+        rotationSpeed: 12,
+        idleBreathSpeed: 3.2,
+        idleBreathAmplitude: 0.08,
+        walkCycleSpeed: 14,
+        walkBobAmplitude: 2.5,
+        walkStretchAmplitude: 0.1,
+        strobePulseBoost: 0.18,
+      },
     },
     selectors: {
       canvas: "#game-canvas",
