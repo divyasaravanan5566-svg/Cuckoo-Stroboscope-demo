@@ -13,6 +13,7 @@
     ringLineWidth: 2,
     initialScore: 0,
     initialLevel: 1,
+    maxDeltaSeconds: 0.1,
     selectors: {
       canvas: "#game-canvas",
       scoreValue: "#score-value",

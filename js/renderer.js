@@ -57,9 +57,21 @@
     drawReferenceRing(ctx, width / 2, height / 2, ringRadius, ringColor, ringLineWidth);
   }
 
+  /**
+   * Frame render entry point called by the game loop.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {typeof CuckooGame.config} config
+   * @param {{ status: string, score: number, level: number }} _stateSnapshot
+   * @param {number} _deltaSeconds
+   */
+  function render(ctx, config, _stateSnapshot, _deltaSeconds) {
+    renderBasicScreen(ctx, config);
+  }
+
   CuckooGame.renderer = {
     drawGrid,
     drawReferenceRing,
     renderBasicScreen,
+    render,
   };
 })();

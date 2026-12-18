@@ -13,6 +13,10 @@
     }
   }
 
+  function updateGameplay(_deltaSeconds, _snapshot) {
+    // Gameplay systems will run here when status === STATES.PLAYING.
+  }
+
   function init() {
     const CuckooGame = window.CuckooGame;
     if (
@@ -20,12 +24,14 @@
       !CuckooGame.config ||
       !CuckooGame.utils ||
       !CuckooGame.renderer ||
-      !CuckooGame.state
+      !CuckooGame.state ||
+      !CuckooGame.STATES ||
+      !CuckooGame.createGameLoop
     ) {
       return;
     }
 
-    const { config, utils, renderer, state } = CuckooGame;
+    const { config, utils, renderer, state, STATES, createGameLoop } = CuckooGame;
     const target = utils.getCanvasContext(config.selectors.canvas);
     if (!target) {
       return;
@@ -39,6 +45,19 @@
     state.subscribe((snapshot) => {
       syncHud(snapshot, config.selectors);
     });
+
+    const loop = createGameLoop({
+      state,
+      STATES,
+      config,
+      onUpdate: updateGameplay,
+      onRender: (deltaSeconds, snapshot) => {
+        renderer.render(ctx, config, snapshot, deltaSeconds);
+      },
+    });
+
+    CuckooGame.loop = loop;
+    loop.start();
   }
 
   window.addEventListener("DOMContentLoaded", init);
