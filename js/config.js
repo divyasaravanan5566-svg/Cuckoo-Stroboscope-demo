@@ -18,6 +18,7 @@
       canvas: "#game-canvas",
       scoreValue: "#score-value",
       levelValue: "#level-value",
+      startButton: "#start-btn",
     },
   };
 })();

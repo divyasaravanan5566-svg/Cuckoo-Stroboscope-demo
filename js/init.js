@@ -26,12 +26,14 @@
       !CuckooGame.renderer ||
       !CuckooGame.state ||
       !CuckooGame.STATES ||
-      !CuckooGame.createGameLoop
+      !CuckooGame.createGameLoop ||
+      !CuckooGame.createInputManager
     ) {
       return;
     }
 
-    const { config, utils, renderer, state, STATES, createGameLoop } = CuckooGame;
+    const { config, utils, renderer, state, STATES, createGameLoop, createInputManager } =
+      CuckooGame;
     const target = utils.getCanvasContext(config.selectors.canvas);
     if (!target) {
       return;
@@ -45,6 +47,16 @@
     state.subscribe((snapshot) => {
       syncHud(snapshot, config.selectors);
     });
+
+    const input = createInputManager({
+      state,
+      STATES,
+      canvas,
+      config,
+    });
+    input.attach();
+    input.bindButton(config.selectors.startButton, CuckooGame.INPUT_ACTIONS.START);
+    CuckooGame.input = input;
 
     const loop = createGameLoop({
       state,
