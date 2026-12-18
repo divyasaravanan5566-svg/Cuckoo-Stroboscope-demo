@@ -32,7 +32,8 @@
       !CuckooGame.createGameLoop ||
       !CuckooGame.createInputManager ||
       !CuckooGame.createStroboscopeEngine ||
-      !CuckooGame.createPlayer
+      !CuckooGame.createPlayer ||
+      !CuckooGame.createObjectManager
     ) {
       return;
     }
@@ -47,6 +48,7 @@
       createInputManager,
       createStroboscopeEngine,
       createPlayer,
+      createObjectManager,
     } = CuckooGame;
     const target = utils.getCanvasContext(config.selectors.canvas);
     if (!target) {
@@ -62,13 +64,17 @@
     const player = createPlayer(config);
     CuckooGame.player = player;
 
+    const objects = createObjectManager();
+    CuckooGame.objects = objects;
+
     renderer.render(
       ctx,
       config,
       state.getSnapshot(),
       0,
       strobe.getSnapshot(),
-      player.getSnapshot()
+      player.getSnapshot(),
+      objects.getVisibleSnapshots()
     );
 
     syncHud(state.getSnapshot(), config.selectors);
@@ -103,9 +109,15 @@
       state,
       STATES,
       config,
-      onUpdate: (deltaSeconds) => {
+      onUpdate: (deltaSeconds, snapshot) => {
         const strobeSnapshot = strobe.update(deltaSeconds);
-        player.update(deltaSeconds, input, strobeSnapshot);
+        const playerSnapshot = player.update(deltaSeconds, input, strobeSnapshot);
+        objects.updateAll(deltaSeconds, {
+          state: snapshot,
+          strobe: strobeSnapshot,
+          player: playerSnapshot,
+          config,
+        });
       },
       onRender: (deltaSeconds, snapshot) => {
         renderer.render(
@@ -114,7 +126,8 @@
           snapshot,
           deltaSeconds,
           strobe.getSnapshot(),
-          player.getSnapshot()
+          player.getSnapshot(),
+          objects.getVisibleSnapshots()
         );
       },
     });

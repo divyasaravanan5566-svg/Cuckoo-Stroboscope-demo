@@ -184,6 +184,47 @@
   }
 
   /**
+   * Draw all visible reusable game objects on the stage.
+   */
+  function drawGameObjects(ctx, config, objectSnapshots, strobeSnapshot) {
+    if (!Array.isArray(objectSnapshots) || objectSnapshots.length === 0) {
+      return;
+    }
+
+    const strobeBoost =
+      strobeSnapshot && Number.isFinite(strobeSnapshot.flashIntensity)
+        ? strobeSnapshot.flashIntensity
+        : 0;
+
+    for (let i = 0; i < objectSnapshots.length; i += 1) {
+      const obj = objectSnapshots[i];
+      if (!obj || !obj.visible) {
+        continue;
+      }
+
+      if (typeof obj.onRender === "function") {
+        obj.onRender(ctx, obj, config, strobeSnapshot);
+        continue;
+      }
+
+      const halfW = obj.width / 2;
+      const halfH = obj.height / 2;
+
+      ctx.save();
+      ctx.translate(obj.x, obj.y);
+      ctx.fillStyle = obj.color || "rgba(238, 242, 248, 0.14)";
+      ctx.strokeStyle = obj.strokeColor || "rgba(245, 185, 66, 0.65)";
+      ctx.lineWidth = 1.5 + strobeBoost * 1.5;
+
+      ctx.beginPath();
+      ctx.rect(-halfW, -halfH, obj.width, obj.height);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /**
    * Frame render entry point called by the game loop.
    * @param {CanvasRenderingContext2D} ctx
    * @param {typeof CuckooGame.config} config
@@ -191,10 +232,20 @@
    * @param {number} _deltaSeconds
    * @param {object} [strobeSnapshot]
    * @param {object} [playerSnapshot]
+   * @param {Array<object>} [objectSnapshots]
    */
-  function render(ctx, config, _stateSnapshot, _deltaSeconds, strobeSnapshot, playerSnapshot) {
+  function render(
+    ctx,
+    config,
+    _stateSnapshot,
+    _deltaSeconds,
+    strobeSnapshot,
+    playerSnapshot,
+    objectSnapshots
+  ) {
     renderBasicScreen(ctx, config);
     drawStrobeEffects(ctx, config, strobeSnapshot);
+    drawGameObjects(ctx, config, objectSnapshots, strobeSnapshot);
     drawPlayer(ctx, config, playerSnapshot, strobeSnapshot);
   }
 
@@ -202,6 +253,7 @@
     drawGrid,
     drawReferenceRing,
     drawStrobeEffects,
+    drawGameObjects,
     drawPlayer,
     renderBasicScreen,
     render,
