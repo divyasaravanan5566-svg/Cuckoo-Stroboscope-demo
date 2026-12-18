@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuckoo Stroboscope</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="game-header">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Cuckoo Stroboscope</h1>
+      </div>
+      <div class="hud" aria-label="Game status">
+        <div class="hud-item">
+          <span class="hud-label">Score</span>
+          <span class="hud-value" id="score-value">0</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">Strobe</span>
+          <span class="hud-value" id="strobe-value">-- Hz</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-stage">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="800" height="500" aria-label="Cuckoo Stroboscope game screen"></canvas>
+        <div class="stage-overlay" id="stage-overlay">
+          <p class="overlay-kicker">Project Initialized</p>
+          <h2>Cuckoo Stroboscope</h2>
+          <p class="overlay-subtitle">Game screen ready. Gameplay will be added in a later step.</p>
+          <button type="button" class="btn-primary" id="start-btn" disabled>Start Game (Coming Soon)</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="game-footer">
+      <p>Use this stage for the stroboscope wheel, cuckoo clock, and strobe controls.</p>
+    </footer>
+  </div>
+
+  <script src="script.js" defer></script>
+</body>
+</html>
